@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<meta name="apple-mobile-web-app-title" content="My App Name">
+
+<link rel="apple-touch-icon" href="icon.png">  
+  
+  <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STEM Mission Control</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-green: #00ff41;
+            --dark-bg: #0a0a0b;
+            --panel-bg: #1a1a1d;
+            --glow: 0 0 10px rgba(0, 255, 65, 0.5);
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: var(--neon-green);
+            font-family: 'Share+Tech+Mono', monospace;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 2px 2px, rgba(0, 255, 65, 0.15) 1px, transparent 0);
+            background-size: 40px 40px;
+        }
+
+        .header-font {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .crt-monitor {
+            background: #020202;
+            border: 2px solid #222;
+            box-shadow: inset 0 0 50px rgba(0, 0, 0, 1);
+            position: relative;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--neon-green) #000;
+        }
+
+        .crt-monitor::-webkit-scrollbar {
+            width: 6px;
+        }
+        .crt-monitor::-webkit-scrollbar-thumb {
+            background-color: var(--neon-green);
+        }
+
+        .input-field {
+            background: #000;
+            border: 1px solid var(--neon-green);
+            color: var(--neon-green);
+            padding: 10px;
+            text-transform: uppercase;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .input-field:focus {
+            box-shadow: var(--glow);
+            background: #0a2a0a;
+        }
+
+        .input-field::placeholder {
+            color: rgba(0, 255, 65, 0.2);
+        }
+
+        .btn-action {
+            background: var(--neon-green);
+            color: #000;
+            font-weight: bold;
+            padding: 12px 24px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+        }
+
+        .btn-action:hover {
+            background: #fff;
+            box-shadow: 0 0 20px #fff;
+        }
+
+        .btn-action:disabled {
+            background: #333;
+            color: #666;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .side-bubble {
+            background: rgba(0, 255, 65, 0.05);
+            border-left: 4px solid var(--neon-green);
+            padding: 12px;
+            margin-top: 10px;
+            display: none;
+            animation: slideIn 0.3s ease-out forwards;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .status-light {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+
+        .status-ok { background: #00ff41; box-shadow: 0 0 8px #00ff41; }
+        .status-fail { background: #ff0000; box-shadow: 0 0 8px #ff0000; }
+        .status-warn { background: #ffaa00; box-shadow: 0 0 8px #ffaa00; animation: blink 0.5s infinite; }
+
+        @keyframes blink { 50% { opacity: 0.3; } }
+
+        .outcome-panel {
+            background: linear-gradient(180deg, #111 0%, #000 100%);
+            border: 2px solid #333;
+            box-shadow: 0 0 30px rgba(0, 255, 65, 0.1);
+            animation: popUp 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 min-h-screen selection:bg-green-500 selection:text-black">
+
+    <!-- Top Bar -->
+    <div class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center mb-6 border-b border-green-900 pb-4">
+        <div>
+            <h1 class="header-font text-2xl font-bold tracking-tighter">PROJECT: ORB-LAUNCHER</h1>
+            <p class="text-[10px] opacity-70">HIGH-SPEED DECODING INTERFACE v7.0 // SECURE SESSION</p>
+        </div>
+        <div class="text-right mt-2 md:mt-0">
+            <div id="system-clock" class="text-xl font-bold">00:00:00</div>
+            <div class="text-[10px] uppercase tracking-widest opacity-60">Mission Clock</div>
+        </div>
+    </div>
+
+    <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-4 gap-6">
+        
+        <!-- Left Panel: Input -->
+        <div class="lg:col-span-1 space-y-4">
+            <div class="p-5 border border-green-800 bg-black/40 rounded-lg backdrop-blur-sm">
+                <h2 class="header-font text-sm mb-4 flex items-center">
+                    <span id="auth-light" class="status-light status-ok"></span> DATA ENTRY
+                </h2>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-[10px] mb-1 opacity-60 uppercase tracking-widest">Verification Number</label>
+                        <input type="text" id="cypher-input" maxlength="5" placeholder="-----" class="input-field w-full text-lg tracking-widest font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] mb-1 opacity-60 uppercase tracking-widest">Launch Code</label>
+                        <input type="text" id="codeword-input" placeholder="ENTER CODE" class="input-field w-full text-lg tracking-widest font-bold">
+                    </div>
+                    <button id="init-btn" onclick="processCommand()" class="btn-action w-full mt-2">
+                        Run Analysis
+                    </button>
+                </div>
+            </div>
+
+            <div id="status-terminal" class="p-3 border border-green-900 bg-black/20 text-[9px] font-mono opacity-50 h-32 overflow-hidden">
+                <p>> SYSTEM READY</p>
+                <p>> WAITING FOR SEED DATA...</p>
+            </div>
+        </div>
+
+        <!-- Right Panel: Display -->
+        <div class="lg:col-span-3 space-y-6">
+            <!-- Monitor Box -->
+            <div id="display-container" class="crt-monitor rounded-lg p-6 h-[400px] flex flex-col">
+                <div id="main-text-display" class="relative z-20 text-base leading-relaxed font-mono flex-grow">
+                    <div id="idle-msg" class="flex flex-col items-center justify-center h-full opacity-30 italic space-y-4 text-center">
+                        <p>COMMAND CENTER IDLE<br>INPUT MISSION DATA TO COMMENCE DECODING</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Status Indicator Bubbles -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div id="comm-context" class="side-bubble">
+                    <span class="text-[10px] font-bold block text-white">COMMS STATUS:</span>
+                    <span id="comm-context-text" class="text-xs"></span>
+                </div>
+                <div id="eng-context" class="side-bubble">
+                    <span class="text-[10px] font-bold block text-white">ENG STATUS:</span>
+                    <span id="eng-context-text" class="text-xs"></span>
+                </div>
+            </div>
+
+            <!-- EXTERNAL OUTCOME PANEL (Guaranteed visible, outside of scroll) -->
+            <div id="outcome-action" class="hidden outcome-panel rounded-lg p-8">
+                <div class="flex flex-col items-center text-center">
+                    <div class="mb-4">
+                        <h3 class="header-font text-white text-xl font-bold tracking-widest">TRANSMISSION RECEIVED</h3>
+                        <p class="text-xs opacity-60 mt-1 uppercase">Visual feed decrypted and ready for playback</p>
+                    </div>
+                    <a id="video-link" href="#" target="_blank" class="btn-action flex items-center gap-3 px-10 py-4 text-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                        <span>ACCESS VISUAL FEED</span>
+                    </a>
+                    <p class="text-[10px] mt-4 opacity-40 italic underline decoration-green-900">Encrypted Satellite Link: Secure</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // System Clock
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('system-clock').innerText = now.toLocaleTimeString('en-GB');
+        }, 1000);
+
+        const chars = "ABCDEFGHIJKLMOPQRSTUVWXYZ0123456789#$@*";
+
+        async function fastScramble(element, message, prefix = "") {
+            const container = document.getElementById('display-container');
+            let displayedText = prefix + " ";
+            element.innerHTML = displayedText;
+
+            const chunkSize = 5; 
+            for (let i = 0; i < message.length; i += chunkSize) {
+                const chunk = message.substring(i, i + chunkSize);
+                
+                for (let s = 0; s < 2; s++) {
+                    let scramble = "";
+                    for (let c = 0; c < chunk.length; c++) {
+                        scramble += chars[Math.floor(Math.random() * chars.length)];
+                    }
+                    element.innerText = displayedText + scramble;
+                    await new Promise(r => setTimeout(r, 15));
+                }
+
+                displayedText += chunk;
+                element.innerText = displayedText;
+                container.scrollTop = container.scrollHeight;
+            }
+        }
+
+        async function processCommand() {
+            const cypher = document.getElementById('cypher-input').value.trim();
+            const word = document.getElementById('codeword-input').value.trim().toLowerCase();
+            const btn = document.getElementById('init-btn');
+            const authLight = document.getElementById('auth-light');
+            const terminal = document.getElementById('status-terminal');
+
+            btn.disabled = true;
+            authLight.className = "status-light status-warn";
+            
+            const mainDisplay = document.getElementById('main-text-display');
+            const outcomeDiv = document.getElementById('outcome-action');
+            const videoBtn = document.getElementById('video-link');
+
+            const codeSuccess = (cypher === "18514");
+            const launcherSuccess = (word === "forward");
+
+            const commText = codeSuccess ? 
+                "Communications Team, incredible work! You cracked the alien cipher. As you plugged the final variables into the computer, the strange musical tones translated into English on our main screen. The message reads: ‘Greetings, Earth. We are the Lumina. We are cosmic explorers and we bring a gift: The Galactic Encyclopedia of Science. However, our solar-drive engine has stalled. We cannot slow down, and we are caught in your gravity. We need a mechanical spark to jumpstart our engines, or we will crash into your moon. Please advise.’ They aren't invaders; they are friendly scientists who have run out of gas! But now we have a massive problem. They need our help right now, which brings us to the Engineering team..." :
+                "Communications Team, you fought hard against the alien cipher, but the mathematics were just too tangled! The computer sparked, whirred, and spit out a completely garbled translation. The message on the main screen reads: ‘Green Earls Catch... We are Llama. Our gravy is deleted. We come in peas and offer garlic... Can you provide a shark?’ The Control Room is in total chaos. Do they want vegetables? Are they space-llamas? Why do they need a shark?! We have absolutely no idea what their intentions are or what they want from us. We are flying blind. Everything now depends on whether the Engineering team was able to prep the Launcher...";
+
+            const engText = launcherSuccess ? 
+                "Engineering Team, you approached the Orb D.D. Launcher with brilliant precision. You calculated the trajectory, you adjusted the mass, and you secured the tension lines. When you ran the final diagnostic test, the launcher hummed to life with a satisfying whir. The targeting matrix is locked on the alien vessel. The green lights are flashing. The launcher is at 100% capacity and is ready to fire with pinpoint accuracy. Whatever we need to shoot into space, we are ready to send it!" :
+                "Engineering Team, you worked frantically, but the physics just wouldn't cooperate today. When you initiated the final diagnostic test, a gear slipped. A tension band snapped with a loud TWANG. The launcher let out a sad, pathetic honk sound, and the test payload dropped out of the tube, rolled two feet across the floor, and bumped into a trash can. The red warning lights are flashing. The launcher is completely jammed. We have absolutely no way to shoot anything into orbit!";
+
+            // Reset UI
+            mainDisplay.innerHTML = "";
+            outcomeDiv.classList.add('hidden');
+            document.getElementById('comm-context').style.display = 'none';
+            document.getElementById('eng-context').style.display = 'none';
+            
+            terminal.innerHTML += `<p>> INITIATING DECODE...</p>`;
+
+            const p1 = document.createElement("p");
+            p1.className = "mb-6 border-l-2 border-green-900 pl-4";
+            const p2 = document.createElement("p");
+            p2.className = "border-l-2 border-green-900 pl-4";
+            mainDisplay.appendChild(p1);
+            mainDisplay.appendChild(p2);
+
+            // Step 1: Decode Comms
+            await fastScramble(p1, commText, "[VERIFICATION_LOG]:");
+            document.getElementById('comm-context-text').innerText = codeSuccess ? "VERIFICATION VALIDATED" : "VERIFICATION ERROR";
+            document.getElementById('comm-context').style.display = 'block';
+
+            await new Promise(r => setTimeout(r, 200));
+
+            // Step 2: Decode Engineering
+            await fastScramble(p2, engText, "[LAUNCH_SYSTEM_LOG]:");
+            document.getElementById('eng-context-text').innerText = launcherSuccess ? "LAUNCH SEQUENCE READY" : "LAUNCH SYSTEM CRITICAL";
+            document.getElementById('eng-context').style.display = 'block';
+
+            // Outcome Logic
+            if (codeSuccess && launcherSuccess) {
+                videoBtn.href = "https://youtu.be/RFyOT70lZiQ"; // Both Correct
+                authLight.className = "status-light status-ok";
+            } else if (codeSuccess && !launcherSuccess) {
+                videoBtn.href = "https://youtu.be/d4iYBDIk6fQ"; // Number OK, Code Fail
+                authLight.className = "status-light status-fail";
+            } else if (!codeSuccess && launcherSuccess) {
+                videoBtn.href = "https://youtu.be/14c2OfYVNG8"; // Number Fail, Code OK
+                authLight.className = "status-light status-fail";
+            } else {
+                videoBtn.href = "https://youtu.be/LJU3F-GKbG8"; // Both Fail
+                authLight.className = "status-light status-fail";
+            }
+
+            // Show final action panel
+            outcomeDiv.classList.remove('hidden');
+            btn.disabled = false;
+            btn.innerText = "Re-Run Analysis";
+            terminal.innerHTML += `<p>> ANALYSIS COMPLETE.</p>`;
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+    </script>
+</body>
+</html>
