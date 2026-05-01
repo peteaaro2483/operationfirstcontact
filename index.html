@@ -95,6 +95,24 @@
             box-shadow: none;
         }
 
+        .btn-reset {
+            background: transparent;
+            color: var(--neon-green);
+            border: 1px solid var(--neon-green);
+            font-weight: normal;
+            padding: 8px 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            font-size: 10px;
+            letter-spacing: 1px;
+        }
+
+        .btn-reset:hover {
+            background: rgba(0, 255, 65, 0.1);
+            box-shadow: var(--glow);
+        }
+
         .side-bubble {
             background: rgba(0, 255, 65, 0.05);
             border-left: 4px solid var(--neon-green);
@@ -170,6 +188,9 @@
                     </div>
                     <button id="init-btn" onclick="processCommand()" class="btn-action w-full mt-2">
                         Run Analysis
+                    </button>
+                    <button onclick="resetConsole()" class="btn-reset w-full">
+                        Reset Console
                     </button>
                 </div>
             </div>
@@ -251,6 +272,37 @@
                 element.innerText = displayedText;
                 container.scrollTop = container.scrollHeight;
             }
+        }
+
+        function resetConsole() {
+            // Reset Inputs
+            document.getElementById('cypher-input').value = "";
+            document.getElementById('codeword-input').value = "";
+            
+            // Reset UI States
+            const authLight = document.getElementById('auth-light');
+            authLight.className = "status-light status-ok";
+            
+            const mainDisplay = document.getElementById('main-text-display');
+            mainDisplay.innerHTML = `
+                <div id="idle-msg" class="flex flex-col items-center justify-center h-full opacity-30 italic space-y-4 text-center">
+                    <p>COMMAND CENTER IDLE<br>INPUT MISSION DATA TO COMMENCE DECODING</p>
+                </div>
+            `;
+            
+            document.getElementById('outcome-action').classList.add('hidden');
+            document.getElementById('comm-context').style.display = 'none';
+            document.getElementById('eng-context').style.display = 'none';
+            
+            const terminal = document.getElementById('status-terminal');
+            terminal.innerHTML = `
+                <p>> SYSTEM READY</p>
+                <p>> WAITING FOR SEED DATA...</p>
+            `;
+
+            const btn = document.getElementById('init-btn');
+            btn.disabled = false;
+            btn.innerText = "Run Analysis";
         }
 
         async function processCommand() {
